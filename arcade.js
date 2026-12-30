@@ -4,7 +4,13 @@
 // mid-visit, and (optionally) gives your www/non-www twin address its own copy.
 (() => {
   // Folder this file lives in ("/" on a custom domain, "/repo-name/" on GitHub project pages).
-  const BASE = new URL("./", (document.currentScript && document.currentScript.src) || location.href).pathname;
+  const currentScript =
+    document.currentScript ||
+    Array.from(document.scripts).find((script) => /(?:^|\/)arcade\.js(?:[?#].*)?$/.test(script.getAttribute("src") || ""));
+  const scriptURL = currentScript
+    ? new URL(currentScript.src, location.href)
+    : new URL("arcade.js", location.href);
+  const BASE = new URL("./", scriptURL).pathname;
   // ---- Settings ----
   const MESSAGE = "You're offline. Play a game while you wait?";
   const BUTTON = "Play";
@@ -19,7 +25,7 @@
   const TWIN_ORIGIN = "";
   // The worker to install. Only change this if you merged the arcade into an
   // existing service worker (references/existing-service-worker.md).
-  const WORKER = BASE + "arcade-sw.js";
+  const WORKER = new URL("arcade-sw.js", scriptURL).pathname;
   // -------------------
 
   if (!("serviceWorker" in navigator)) return;
@@ -29,8 +35,6 @@
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
     try { if (localStorage.getItem("arcade-dev") !== "1") return; } catch { return; }
   }
-
-  navigator.serviceWorker.register(WORKER);
 
   const onBody = (fn) => (document.body ? fn() : addEventListener("DOMContentLoaded", fn));
 
@@ -86,5 +90,26 @@
   };
   addEventListener("online", update);
   addEventListener("offline", update);
+  addEventListener("pageshow", update);
+  navigator.serviceWorker.addEventListener("controllerchange", update);
+
+  // Register explicitly for this GitHub Pages project path. The controller can
+  // arrive after the page script runs, so refresh the offline affordance when
+  // installation/activation completes as well as on online/offline events.
+  navigator.serviceWorker
+    .register(WORKER, { scope: BASE, updateViaCache: "none" })
+    .then((registration) => {
+      const watchInstalling = () => {
+        if (registration.installing) {
+          registration.installing.addEventListener("statechange", update);
+        }
+      };
+      watchInstalling();
+      registration.addEventListener("updatefound", watchInstalling);
+      return navigator.serviceWorker.ready;
+    })
+    .then(update)
+    .catch((error) => console.error("[Offline Arcade] service worker registration failed:", error));
+
   update();
 })();
