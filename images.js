@@ -569,7 +569,7 @@ document.querySelectorAll(
     /* LENIS SMOOTH SCROLL */
     var lenis = null;
 
-    if (!reducedMotion && window.Lenis && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    if (false) {
       try {
         lenis = new Lenis({
           duration: 1.15,
