@@ -8,34 +8,35 @@
   var $ = function (s, r) { return (r || d).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
   h.classList.add('vx');
 
-  /* ---------------- 1. cinematic opening (never waits for the 3D model) ---------------- */
+  /* ---------------- 1. loading page: 1 to 2 seconds, skippable, never waits for the 3D model ---------------- */
   var ld = $('#ld'), seen = false;
   try { seen = sessionStorage.getItem('vxSeen') === '1'; } catch (e) { }
-  var t0 = performance.now(), minShow = reduce ? 0 : (seen ? 650 : 2600), cap = 5200, ready = false, opened = false;
-  var tc = $('#ldTc');
-  (function tick() {
-    if (!ld || ld.classList.contains('vx-done') || !tc) return;
-    var s = (performance.now() - t0) / 1000;
-    tc.textContent = '00:00:' + ('0' + Math.floor(s)).slice(-2) + ':' + ('0' + Math.floor((s % 1) * 24)).slice(-2);
-    requestAnimationFrame(tick);
-  })();
-  var bar = $('#loaderBar'); if (bar) bar.style.width = '12%';
+  var t0 = 0, dur = reduce ? 200 : (seen ? 700 : 1400), cap = 2800, ready = false, opened = false;   // measured from the moment the visitor opened the page
+  var elF = $('#ldFill'), elP = $('#ldPct'), elS = $('#ldSt'), elT = $('#ldTip');
+  var tips = ['Tap \u201cAsk Void\u201d for instant answers about admissions and school life.', 'Use \u201cDrive through the campus\u201d to explore the 3D school.', 'Open the Gallery to browse photos by event.', 'The menu takes you to any section in one tap.'];
+  if (elT) elT.textContent = tips[Math.floor(Math.random() * tips.length)];
   function open() {
     if (opened) return; opened = true;
-    if (ld) { ld.classList.add('vx-go'); ld.setAttribute('aria-hidden', 'true'); setTimeout(function () { ld.classList.add('vx-done'); }, 1400); }
+    if (elF) elF.style.transform = 'scaleX(1)'; if (elP) elP.textContent = '100%'; if (elS) elS.textContent = 'LOADING CAMPUS \u00b7 14/14';
+    if (ld) { ld.classList.add('vx-go'); ld.setAttribute('aria-hidden', 'true'); setTimeout(function () { ld.classList.add('vx-done'); }, 700); }
     h.classList.add('vx-ready');
     try { sessionStorage.setItem('vxSeen', '1'); } catch (e) { }
     hero();
   }
-  function wait() {
-    var el = performance.now() - t0;
-    if (el >= cap || (ready && el >= minShow)) return open();
-    setTimeout(wait, 60);
-  }
-  var fontsOk = (d.fonts && d.fonts.ready) ? Promise.race([d.fonts.ready, new Promise(function (r) { setTimeout(r, 1500); })]) : Promise.resolve();
+  var fontsOk = (d.fonts && d.fonts.ready) ? Promise.race([d.fonts.ready, new Promise(function (r) { setTimeout(r, 1200); })]) : Promise.resolve();
   var dom = new Promise(function (r) { if (d.readyState !== 'loading') r(); else d.addEventListener('DOMContentLoaded', r); });
-  Promise.all([fontsOk, dom]).then(function () { ready = true; if (bar) bar.style.width = '100%'; var p = $('#loaderPct'); if (p) p.textContent = '100%'; });
-  wait();
+  Promise.all([fontsOk, dom]).then(function () { ready = true; });
+  (function tick() {
+    if (opened) return;
+    var el = performance.now() - t0, p = Math.min(1, el / dur), v = 1 - Math.pow(1 - p, 3);
+    if (!ready) v = Math.min(v, 0.92);
+    if (elF) elF.style.transform = 'scaleX(' + v.toFixed(3) + ')';
+    if (elP) elP.textContent = Math.round(v * 100) + '%';
+    if (elS) elS.textContent = 'LOADING CAMPUS \u00b7 ' + Math.round(v * 14) + '/14';
+    if (el >= cap || (ready && el >= dur)) return open();
+    requestAnimationFrame(tick);
+  })();
+  var sk = $('#ldSkip'); if (sk) sk.addEventListener('click', open);
 
   /* ---------------- 2. scroll text transitions ---------------- */
   function splitWords(el) {
@@ -75,14 +76,15 @@
 
   /* ---------------- 3. menu: active section, progress line, scrolled state ---------------- */
   var prog = d.createElement('div'); prog.className = 'vx-progress'; d.body.appendChild(prog);
-  var links = $$('.nav a[href^="#"]'), secs = links.map(function (a) { return $(a.getAttribute('href')); });
+  var links = $$('.nav a[href^="#"]'), secs = links.map(function (a) { return $(a.getAttribute('href')); }), tops = [];
+  function measure() { tops = secs.map(function (q) { return q ? q.offsetTop : 1e9; }); } measure(); addEventListener('resize', measure); addEventListener('load', measure); setTimeout(measure, 3500);
   var ticking = false;
   function onScroll() {
     if (ticking) return; ticking = true;
     requestAnimationFrame(function () {
       var max = h.scrollHeight - innerHeight; prog.style.setProperty('--p', max > 0 ? Math.min(1, scrollY / max).toFixed(4) : 0);
       var y = scrollY + innerHeight * 0.4, cur = -1;
-      secs.forEach(function (s, i) { if (s && s.offsetTop <= y) cur = i; });
+      tops.forEach(function (t, i) { if (t <= y) cur = i; });
       links.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
       ticking = false;
     });
@@ -151,4 +153,7 @@
     sh.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) set(false); });
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
   })();
+
+  /* decorative hero loops (clouds, bubbles) rest whenever the hero is off screen */
+  (function () { var hr = $('.hero'); if (!hr || !('IntersectionObserver' in w)) return; new IntersectionObserver(function (e) { h.classList.toggle('vx-hero-off', !e[0].isIntersecting); }, { threshold: 0 }).observe(hr); })();
 })();
