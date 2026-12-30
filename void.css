@@ -283,3 +283,192 @@ em,.hero h1 em,.section-title em{animation:none!important;background-size:100% 1
 html body .ix-panel:not(.open) .ix-ht::before{animation:none}
 html.vx-scrolling .bb,html.vx-scrolling .cl,html.vx-scrolling .fx-band__t,html.vx-scrolling .scroll-hint span,html.vx-scrolling .ix-ht::before{animation-play-state:paused!important}
 html.vx-hero-off .bb,html.vx-hero-off .cl{animation-play-state:paused!important}
+
+
+/* ---------- targeted text fit + legibility correction ---------- */
+/* Keep the existing sapphire / champagne visual system; give its content room. */
+.section.vx-light .value-card,
+.section.vx-light .facility-card,
+.section.vx-light .update-card,
+.section.vx-light .step,
+.section.vx-light .story-fact,
+.section.vx-light .admission-note {
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.section.vx-light .value-card,
+.section.vx-light .facility-card,
+.section.vx-light .update-card {
+  min-height:0;
+  height:auto;
+  padding:clamp(20px,2.2vw,28px);
+}
+.section.vx-light .step {
+  grid-template-columns:3.2rem minmax(0,1fr);
+  align-items:start;
+  gap:16px;
+  padding:22px clamp(20px,2.2vw,28px);
+}
+.section.vx-light .story-fact {
+  flex:1 1 9.5rem;
+  padding:18px 20px;
+  gap:6px;
+}
+.section.vx-light .admission-note {
+  padding:clamp(22px,2.3vw,32px);
+}
+.section.vx-light .value-card h3,
+.section.vx-light .facility-card h3,
+.section.vx-light .update-card h3,
+.section.vx-light .step h3,
+.section.vx-light .admission-note h3 {
+  line-height:1.25;
+  overflow-wrap:anywhere;
+  text-wrap:pretty;
+}
+.section.vx-light .value-card p,
+.section.vx-light .facility-card p,
+.section.vx-light .update-card p,
+.section.vx-light .step p,
+.section.vx-light .admission-note p {
+  max-width:62ch;
+  font-size:clamp(1rem,calc(.97rem + .16vw),1.06rem);
+  line-height:1.75;
+  overflow-wrap:anywhere;
+  hyphens:auto;
+}
+.section.vx-light .value-no,
+.section.vx-light .update-card small,
+.section.vx-light .story-fact span {
+  font-size:.8rem;
+  line-height:1.45;
+  letter-spacing:.07em;
+  font-weight:600;
+}
+.section.vx-light .story-fact span {
+  display:block;
+  margin-top:2px;
+}
+
+/* Handbook copy and topper grids must shrink and wrap instead of escaping panels. */
+#explore .hub,
+#explore .hp,
+#explore .tops,
+#explore .tc {
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+}
+#explore .hp {
+  width:100%;
+}
+#explore .hp p,
+#explore .hp li {
+  font-size:1rem;
+  line-height:1.8;
+  max-width:75ch;
+  overflow-wrap:anywhere;
+  hyphens:auto;
+}
+#explore .hp h4 {
+  font-size:.84rem;
+  line-height:1.45;
+  letter-spacing:.08em;
+}
+#explore .ht button {
+  font-size:.84rem;
+  letter-spacing:.045em;
+}
+#explore .tops {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));
+}
+#explore .tc {
+  grid-template-columns:minmax(1.7rem,1.9rem) minmax(0,1fr) auto;
+  gap:10px;
+  padding:13px 14px;
+}
+#explore .tc span {
+  min-width:0;
+  font-size:.95rem;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+#explore .tc em {
+  font-size:.86rem;
+  white-space:nowrap;
+}
+#explore .xmh > div:first-child {
+  flex:1 1 220px;
+  min-width:0;
+}
+#explore .xmh small {
+  font-size:.8rem;
+  line-height:1.4;
+  letter-spacing:.07em;
+}
+#explore .xmh b {
+  display:block;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+#explore .xb {
+  min-width:0;
+}
+#explore .xb .btn {
+  min-width:0;
+  max-width:100%;
+  min-height:48px;
+  height:auto;
+  line-height:1.35;
+  white-space:normal;
+  text-align:center;
+}
+
+/* Contact details and footer labels stay readable at narrow widths. */
+.contact-line {
+  grid-template-columns:34px minmax(0,1fr);
+  min-width:0;
+  font-size:.95rem;
+  line-height:1.75;
+}
+.contact-line > * {
+  min-width:0;
+}
+.contact-line > :last-child {
+  overflow-wrap:anywhere;
+}
+.contact-line b {
+  font-size:.8rem;
+  line-height:1.45;
+  letter-spacing:.07em;
+}
+.contact-card p {
+  font-size:1rem;
+  line-height:1.75;
+  overflow-wrap:anywhere;
+}
+.footer {
+  font-size:.78rem;
+  line-height:1.7;
+  letter-spacing:.025em;
+  overflow-wrap:anywhere;
+}
+
+/* Expanded 3D controls use touch-friendly, readable labels. */
+.scene-dock.open .dock-row button {
+  padding:9px 12px;
+  font-size:.78rem;
+  line-height:1.3;
+  letter-spacing:.025em;
+}
+.scene-dock.open .dock-label {
+  font-size:.72rem;
+  line-height:1.4;
+  letter-spacing:.08em;
+}
+.scene-dock.open .model-hint {
+  font-size:.78rem;
+  line-height:1.55;
+}
