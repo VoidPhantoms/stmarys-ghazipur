@@ -720,3 +720,50 @@ html body .ix-toast {
   text-align:center;
   overflow-wrap:anywhere;
 }
+
+/* Tablet-landscape navigation fit: keep every item, including Get in touch, inside the header. */
+@media (min-width: 1101px) and (max-width: 1366px) {
+  html body .header {
+    padding-left: clamp(16px, 2.4vw, 30px);
+    padding-right: clamp(16px, 2.4vw, 30px);
+    gap: 10px;
+  }
+
+  html body .header .brand {
+    min-width: 0;
+    flex: 0 0 auto;
+    gap: 9px;
+  }
+
+  html body .header .brand-seal {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+  }
+
+  html body .header .brand-copy b {
+    font-size: 15px;
+    letter-spacing: 1.25px;
+    white-space: nowrap;
+  }
+
+  html body .header .nav {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+    gap: 0;
+  }
+
+  html body .header .nav a {
+    padding: 8px 7px !important;
+    font-size: .72rem !important;
+    letter-spacing: .035em !important;
+    white-space: nowrap;
+  }
+
+  html body .header .nav .nav-cta {
+    flex-shrink: 0;
+    margin-left: 4px !important;
+    padding: 10px 11px !important;
+  }
+}
