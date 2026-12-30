@@ -6,7 +6,7 @@
 // it's ready and reloading serves the finished response from a short-lived stash.
 //
 // Bump VERSION whenever arcade-offline.html changes so returning visitors get it.
-const VERSION = "v2";
+const VERSION = "v3";
 
 // Show the games if a page is still loading after this many ms. 0 = offline only.
 const SLOW_MS = 0;
@@ -25,10 +25,16 @@ const PENDING_MAX_AGE = 10 * 60 * 1000;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.add(new Request(OFFLINE_URL, { cache: "reload" })))
-      .then(() => self.skipWaiting())
+    (async () => {
+      const cache = await caches.open(CACHE);
+      const response = await fetch(new Request(OFFLINE_URL, { cache: "reload" }));
+      const type = response.headers.get("content-type") || "";
+      if (!response.ok || !type.toLowerCase().includes("text/html")) {
+        throw new Error(`Offline arcade precache failed: HTTP ${response.status} (${type || "unknown content type"})`);
+      }
+      await cache.put(OFFLINE_URL, response);
+      await self.skipWaiting();
+    })()
   );
 });
 
@@ -56,7 +62,10 @@ self.addEventListener("fetch", (event) => {
     // No slow timer, no stash; games only if the network fails outright.
     event.respondWith(fromNetwork(event).catch(async () => (await offlinePage("offline")) || Response.error()));
   } else {
-    event.respondWith(handleNavigation(event));
+    // Register the event lifetime synchronously, before any cache/network await.
+    const navigation = handleNavigation(event);
+    event.waitUntil(navigation.lifetime);
+    event.respondWith(navigation.response);
   }
 });
 
@@ -67,38 +76,58 @@ const setPreload = async (on) => {
   if (preload && (await preload.getState()).enabled !== on) await (on ? preload.enable() : preload.disable());
 };
 
-async function handleNavigation(event) {
+function handleNavigation(event) {
   const url = event.request.url;
-  const stashed = await takeStash(url);
-  // Preload is paused while a page is stashed (see stash()); resume it.
-  event.waitUntil(setPreload(true));
-  if (stashed) return stashed;
+  let backgroundPending = false;
+  let finishLifetime;
+  const lifetime = new Promise((resolve) => { finishLifetime = resolve; });
 
-  const network = fromNetwork(event);
-  if (!SLOW_MS) return network.catch(async () => (await offlinePage("offline")) || Response.error());
+  const response = (async () => {
+    try {
+      let stashed = null;
+      try {
+        stashed = await takeStash(url);
+      } catch {
+        // A stale/corrupt pending cache must not prevent the offline fallback.
+      }
+      // Preload is paused while a page is stashed (see stash()); resume it.
+      await setPreload(true).catch(() => {});
+      if (stashed) return stashed;
 
-  let timer;
-  const slow = new Promise((resolve) => (timer = setTimeout(resolve, SLOW_MS, "slow")));
-  try {
-    const winner = await Promise.race([network, slow]);
-    if (winner !== "slow") {
-      clearTimeout(timer);
-      return winner;
+      const network = fromNetwork(event);
+      if (!SLOW_MS) {
+        return network.catch(async () => (await offlinePage("offline")) || Response.error());
+      }
+
+      let timer;
+      const slow = new Promise((resolve) => (timer = setTimeout(resolve, SLOW_MS, "slow")));
+      try {
+        const winner = await Promise.race([network, slow]);
+        if (winner !== "slow") {
+          clearTimeout(timer);
+          return winner;
+        }
+      } catch {
+        clearTimeout(timer);
+        return (await offlinePage("offline")) || Response.error();
+      }
+
+      // Slow: show the games now, keep loading, tell the page when it's done.
+      // The lifetime promise was registered synchronously by the fetch listener.
+      // "ready" = stashed, opens instantly; "online" = arrived but can't be kept, reload fetches again.
+      backgroundPending = true;
+      network.then(
+        async (res) => notify(url, (await stash(url, res)) ? "ready" : "online"),
+        () => notify(url, "failed")
+      ).then(finishLifetime, finishLifetime);
+
+      return (await offlinePage("slow")) || network;
+    } finally {
+      if (!backgroundPending) finishLifetime();
     }
-  } catch {
-    clearTimeout(timer);
-    return (await offlinePage("offline")) || Response.error();
-  }
+  })();
 
-  // Slow: show the games now, keep loading, tell the page when it's done.
-  // "ready" = stashed, opens instantly; "online" = arrived but can't be kept, reload fetches again.
-  event.waitUntil(
-    network.then(
-      async (res) => notify(url, (await stash(url, res)) ? "ready" : "online"),
-      () => notify(url, "failed")
-    )
-  );
-  return (await offlinePage("slow")) || network;
+  return { response, lifetime };
 }
 
 async function offlinePage(mode) {
