@@ -633,3 +633,29 @@ html body .xn {
     padding: 10px 11px !important;
   }
 }
+
+/* Keep the assistant at a definite height so only its conversation pane scrolls. */
+html body .ix-panel {
+  height:min(640px,calc(100svh - 120px))!important;
+  max-height:calc(100svh - 120px)!important;
+  min-height:0!important;
+}
+html body .ix-panel .ix-m {
+  flex:1 1 0%!important;
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+}
+html body .ix-panel .ix-q {
+  flex:0 0 auto!important;
+  flex-wrap:nowrap!important;
+  max-width:100%;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  white-space:nowrap;
+  scrollbar-width:none;
+}
+html body .ix-panel .ix-q::-webkit-scrollbar {
+  display:none;
+}
