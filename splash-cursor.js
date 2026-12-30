@@ -86,7 +86,7 @@
     if (moved) { moved = false; }
     if (dt > 0) step(dt);
     draw();
-    if (now - lastMove > 2800) { running = false; last = 0; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // asleep: zero cost until the mouse moves again
+    if (now - lastMove > 2800) { running = false; last = 0; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); cv.style.display = 'none'; return; }   // asleep: zero cost until the mouse moves again
     requestAnimationFrame(frame);
   }
   addEventListener('pointermove', function (e) {
@@ -95,7 +95,7 @@
     if (!inited) { inited = true; resize(); px = x; py = y; }
     var dx = (x - px) * C.FORCE, dy = (y - py) * C.FORCE; px = x; py = y; lastMove = now; moved = true;
     if (Math.abs(dx) + Math.abs(dy) > 0.01) splat(x, y, dx, dy, colour(now));
-    if (!running) { running = true; requestAnimationFrame(frame); }
+    if (!running) { running = true; cv.style.display = 'block'; requestAnimationFrame(frame); }
   }, { passive: true });
   var rt; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (inited) resize(); }, 200); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now) { lastMove = performance.now(); } });
